@@ -23,9 +23,14 @@ or wallpapers keeps working normally.
 ## Install
 
 ```bash
-omarchy plugin validate ~/.config/omarchy/plugins/nothing.wallpaper-motion
-omarchy bar put nothing.wallpaper-motion --section right
+omarchy plugin add https://github.com/iNxthing/wall-motion.git --enable
 ```
 
 `omarchy bar move nothing.wallpaper-motion --after omarchy.audio` moves it once
 it is on the bar.
+
+## Remove
+
+```bash
+omarchy plugin remove nothing.wallpaper-motion
+```
