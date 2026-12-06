@@ -2,5 +2,6 @@
   "tooltip.animated": "Fondo animado: activado",
   "tooltip.still": "Fondo animado: desactivado",
   "tooltip.noVideo": "Este fondo no tiene animación",
-  "tooltip.engineDown": "El motor de fondos no está en ejecución"
+  "tooltip.engineDown": "El motor de fondos no está en ejecución",
+  "tooltip.applyFailed": "No se pudo cambiar la animación del fondo (clic para reintentar)"
 }

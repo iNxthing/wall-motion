@@ -2,5 +2,6 @@
   "tooltip.animated": "Animated wallpaper: on",
   "tooltip.still": "Animated wallpaper: off",
   "tooltip.noVideo": "This background has no animation",
-  "tooltip.engineDown": "Wallpaper engine is not running"
+  "tooltip.engineDown": "Wallpaper engine is not running",
+  "tooltip.applyFailed": "Failed to update wallpaper motion (click to retry)"
 }

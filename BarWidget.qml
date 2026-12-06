@@ -35,8 +35,17 @@ BarWidget {
   // Bumped on every local change, so a poll that started before it cannot
   // report the state that change replaced.
   property int version: 0
+  // Bounded automatic reconciliation: stop immediate retries on failure, surface
+  // the error, and back off until a bounded delay or a new user click.
+  property bool applyFailed: false
+  property bool pendingStatic: false
+  property bool awaitingVerification: false
+  property bool expectedPaused: false
+  property int reconcileAttempts: 0
+  readonly property int maxReconcileAttempts: 3
+  property double retryAfterMs: 0
 
-  readonly property bool animated: engineRunning && hasVideo && !staticWanted && !manuallyPaused
+  readonly property bool animated: engineRunning && hasVideo && !manuallyPaused && (!staticWanted || applyFailed)
 
   // On a vertical bar (left/right dock) the widget's width is the thickness
   // axis: never narrower than the bar itself, so the glyph sits centered in
@@ -49,7 +58,26 @@ BarWidget {
   function tooltip() {
     if (!engineRunning) return strings.t("tooltip.engineDown")
     if (!hasVideo) return strings.t("tooltip.noVideo")
+    if (applyFailed) return strings.t("tooltip.applyFailed")
     return animated ? strings.t("tooltip.animated") : strings.t("tooltip.still")
+  }
+
+  function clearFailure() {
+    applyFailed = false
+    reconcileAttempts = 0
+    retryAfterMs = 0
+  }
+
+  function recordFailure(reason) {
+    applyFailed = true
+    reconcileAttempts += 1
+    var delayMs = Math.min(60000, 15000 * Math.pow(2, reconcileAttempts - 1))
+    retryAfterMs = Date.now() + delayMs
+    console.warn("nothing.wallpaper-motion: " + reason + " (attempt " + reconcileAttempts + "/" + maxReconcileAttempts + ")")
+  }
+
+  function canAutoReconcile() {
+    return reconcileAttempts < maxReconcileAttempts && Date.now() >= retryAfterMs
   }
 
   function refresh() {
@@ -60,10 +88,13 @@ BarWidget {
 
   // Record the choice and act on it in one process: the flag file first, so a
   // crash before owe answers still leaves the preference behind.
-  function setStatic(wantStatic) {
+  function setStatic(wantStatic, userInitiated) {
     if (busy || !engineRunning || !hasVideo) return
+    if (userInitiated) clearFailure()
     busy = true
     version += 1
+    pendingStatic = wantStatic
+    awaitingVerification = false
     staticWanted = wantStatic
     lastFlagged = wantStatic
     applyProc.command = [
@@ -95,10 +126,26 @@ BarWidget {
     manuallyPaused = ok && status.manual_pause === true
     lastFlagged = flagged
 
+    if (awaitingVerification) {
+      awaitingVerification = false
+      if (hasVideo && manuallyPaused === expectedPaused) {
+        clearFailure()
+      } else if (hasVideo) {
+        recordFailure("engine did not reach requested " + (expectedPaused ? "paused" : "playing") + " state")
+      }
+      return
+    }
+
+    if (!hasVideo || manuallyPaused === flagged) {
+      if (applyFailed && hasVideo && manuallyPaused === flagged) clearFailure()
+      return
+    }
+
     // A daemon restart drops the manual pause while the flag stays behind, and
     // the same flag can be cleared from the command line instead of the bar.
-    if (hasVideo && flagged && !manuallyPaused) setStatic(true)
-    else if (hasVideo && justCleared && manuallyPaused) setStatic(false)
+    if (!canAutoReconcile()) return
+    if (flagged && !manuallyPaused) setStatic(true, false)
+    else if (justCleared && manuallyPaused) setStatic(false, false)
   }
 
   Process {
@@ -118,8 +165,14 @@ BarWidget {
 
   Process {
     id: applyProc
-    onExited: function() {
+    onExited: function(exitCode) {
       root.busy = false
+      if (exitCode !== 0) {
+        root.recordFailure("owe " + (root.pendingStatic ? "pause" : "resume") + " exited with code " + exitCode)
+        return
+      }
+      root.awaitingVerification = true
+      root.expectedPaused = root.pendingStatic
       root.refresh()
     }
   }
@@ -140,10 +193,13 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: root.animated ? "\u{F05D8}" : "\u{F02E9}"
+    active: root.applyFailed
     dimmed: !root.engineRunning || !root.hasVideo
     tooltipText: root.tooltip()
     onPressed: function(mouseButton) {
-      if (mouseButton === Qt.LeftButton) root.setStatic(root.animated)
+      if (mouseButton === Qt.LeftButton) {
+        root.setStatic(root.applyFailed ? root.pendingStatic : root.animated, true)
+      }
     }
   }
 }
