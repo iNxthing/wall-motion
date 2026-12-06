@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nothing.wallpaper-motion",
+  "name": "Wallpaper Motion",
+  "version": "1.0.0",
+  "author": "nothing",
+  "license": "MIT",
+  "description": "Pause or resume the animated wallpaper without leaving the theme",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Wallpaper Motion",
+    "description": "Pause or resume the animated wallpaper without leaving the theme",
+    "category": "Appearance",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

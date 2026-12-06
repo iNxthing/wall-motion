@@ -1,0 +1,6 @@
+{
+  "tooltip.animated": "Animated wallpaper: on",
+  "tooltip.still": "Animated wallpaper: off",
+  "tooltip.noVideo": "This background has no animation",
+  "tooltip.engineDown": "Wallpaper engine is not running"
+}
