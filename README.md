@@ -3,6 +3,8 @@
 A bar switch for the animated wallpaper Omarchy's wallpaper engine (`owe`)
 plays from a theme's `backgrounds/loops/` directory.
 
+![Wallpaper Motion preview](preview.png)
+
 Some themes ship a loop video next to every still, and a machine without
 hardware video decode spends most of a core drawing it. This widget holds the
 current frame instead of switching theme or wallpaper: the picture stays, the
