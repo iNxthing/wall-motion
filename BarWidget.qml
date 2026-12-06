@@ -38,7 +38,10 @@ BarWidget {
 
   readonly property bool animated: engineRunning && hasVideo && !staticWanted && !manuallyPaused
 
-  implicitWidth: button.implicitWidth
+  // On a vertical bar (left/right dock) the widget's width is the thickness
+  // axis: never narrower than the bar itself, so the glyph sits centered in
+  // the slot instead of shrinking the bar around it.
+  implicitWidth: root.vertical ? Math.max(button.implicitWidth, root.barSize) : button.implicitWidth
   implicitHeight: button.implicitHeight
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
